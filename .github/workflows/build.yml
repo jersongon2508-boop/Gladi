@@ -1,0 +1,32 @@
+name: Construir APK
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Abrir el zip y construir
+        run: |
+          Z=$(for f in *.zip; do echo "$(git log -1 --format=%ct -- "$f") $f"; done | sort -n | tail -1 | cut -d' ' -f2-)
+          echo "Usando: $Z"
+          mkdir /tmp/juego
+          unzip -q "$Z" -d /tmp/juego
+          cd "$(dirname "$(find /tmp/juego -name construir.sh | head -1)")"
+          bash construir.sh
+          cp Morituri.apk "$GITHUB_WORKSPACE/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Morituri-APK
+          path: Morituri.apk
